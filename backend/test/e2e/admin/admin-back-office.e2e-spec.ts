@@ -29,24 +29,34 @@ import { OrderStatus } from '@modules/payments/domain/value-objects/order-status
 import { PaymentMethod } from '@modules/payments/domain/value-objects/payment-method.vo';
 import { AdminOrdersController } from '@modules/payments/infrastructure/controllers/admin-orders.controller';
 import { ChangeUserRoleHandler } from '@modules/users/application/commands/change-user-role.handler';
+import { ConfirmMfaEnrollmentHandler } from '@modules/users/application/commands/confirm-mfa-enrollment.handler';
+import { RegenerateRecoveryCodesHandler } from '@modules/users/application/commands/regenerate-recovery-codes.handler';
 import { SetUserActiveStatusHandler } from '@modules/users/application/commands/set-user-active-status.handler';
+import { StartMfaEnrollmentHandler } from '@modules/users/application/commands/start-mfa-enrollment.handler';
+import { VerifyMfaHandler } from '@modules/users/application/commands/verify-mfa.handler';
 import { UserMapper } from '@modules/users/application/mappers/user.mapper';
 import { ADMIN_ACCOUNT_UNIT_OF_WORK } from '@modules/users/application/ports/admin-account-unit-of-work.port';
 import type {
   AdminAccountTransactionPort,
   AdminAccountUnitOfWorkPort,
 } from '@modules/users/application/ports/admin-account-unit-of-work.port';
+import { MFA_CRYPTO } from '@modules/users/application/ports/mfa-crypto.port';
+import { MFA_REPOSITORY } from '@modules/users/application/ports/mfa.repository.port';
 import { USER_REPOSITORY } from '@modules/users/application/ports/user.repository.port';
 import type { UserEntityPort, UserSearchFilters } from '@modules/users/application/ports/user.repository.port';
+import { GetMfaStatusHandler } from '@modules/users/application/queries/get-mfa-status.handler';
 import { GetUserStatsHandler } from '@modules/users/application/queries/get-user-stats.handler';
 import { SearchUsersHandler } from '@modules/users/application/queries/search-users.handler';
+import { MfaCodeVerifier } from '@modules/users/application/services/mfa-code-verifier.service';
 import { UserRole } from '@modules/users/domain/value-objects/user-role.vo';
 import { AdminUsersController } from '@modules/users/infrastructure/controllers/admin-users.controller';
 import { AuthController } from '@modules/users/infrastructure/controllers/auth.controller';
+import { MfaController } from '@modules/users/infrastructure/controllers/mfa.controller';
 import { JwtAuthGuard } from '@modules/users/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '@modules/users/infrastructure/guards/roles.guard';
 import { VerificationTokenRepository } from '@modules/users/infrastructure/persistence/repositories/verification-token.repository';
 import { JwtTokenService } from '@modules/users/infrastructure/services/jwt.service';
+import { base32Decode, hotp, MfaCryptoService } from '@modules/users/infrastructure/services/mfa-crypto.service';
 import { PasswordService } from '@modules/users/infrastructure/services/password.service';
 import { JwtStrategy } from '@modules/users/infrastructure/strategies/jwt.strategy';
 import { LocalStrategy } from '@modules/users/infrastructure/strategies/local.strategy';
@@ -64,6 +74,7 @@ import { DomainEventPublisher } from '@shared/infrastructure/events/domain-event
 import request from 'supertest';
 import { App } from 'supertest/types';
 
+import { InMemoryMfaRepository } from '../../helpers/in-memory-mfa.repository';
 
 const PASSWORD = 'AdminE2e!2026';
 const ids = {
@@ -240,6 +251,7 @@ describe('E2E: Admin back office', () => {
   let app: INestApplication<App>;
   let throttleStorage: ThrottlerStorageService;
   let users: InMemoryUsers;
+  const mfa = new InMemoryMfaRepository();
   let events: Map<string, EventEntity>;
   let orders: Map<string, OrderEntity>;
   let refunds: Map<string, RefundEntity>;
@@ -309,10 +321,18 @@ describe('E2E: Admin back office', () => {
           { name: 'long', ttl: 60000, limit: 100 },
         ]),
       ],
-      controllers: [AuthController, AdminUsersController, AdminEventsController, AdminOrdersController],
+      controllers: [AuthController, MfaController, AdminUsersController, AdminEventsController, AdminOrdersController],
       providers: [
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: USER_REPOSITORY, useValue: users },
+        { provide: MFA_REPOSITORY, useValue: mfa },
+        { provide: MFA_CRYPTO, useClass: MfaCryptoService },
+        MfaCodeVerifier,
+        StartMfaEnrollmentHandler,
+        ConfirmMfaEnrollmentHandler,
+        VerifyMfaHandler,
+        RegenerateRecoveryCodesHandler,
+        GetMfaStatusHandler,
         { provide: VerificationTokenRepository, useValue: {} },
         UserMapper,
         JwtTokenService,
@@ -437,6 +457,8 @@ describe('E2E: Admin back office', () => {
     cancelTickets.mockReset();
     const passwordHash = await app.get(PasswordService).hash(PASSWORD);
     users.users.clear();
+    mfa.states.clear();
+    mfa.codes.clear();
     const seed = (id: string, email: string, firstName: string, role: UserRole) =>
       users.users.set(id, {
         id,
@@ -480,6 +502,17 @@ describe('E2E: Admin back office', () => {
   const http = () => request(app.getHttpServer());
   async function login(email: string) {
     const response = await http().post('/api/auth/login').send({ email, password: PASSWORD }).expect(HttpStatus.OK);
+    if (response.body.mfaRequired) {
+      expect(response.body.mfaMethod).toBe('ENROLL');
+      const { mfaToken } = response.body;
+      const setup = await http().post('/api/auth/mfa/enroll/start').send({ mfaToken }).expect(HttpStatus.OK);
+      const code = hotp(base32Decode(setup.body.secret), Math.floor(Date.now() / 30_000));
+      const session = await http()
+        .post('/api/auth/mfa/enroll/confirm')
+        .send({ mfaToken, code })
+        .expect(HttpStatus.OK);
+      return session.body as { accessToken: string; refreshToken: string };
+    }
     return response.body as { accessToken: string; refreshToken: string };
   }
   const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
