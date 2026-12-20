@@ -495,18 +495,27 @@ export class AuthController {
       // Verify refresh token
       const payload = await this.jwtService.verifyRefreshToken(dto.refreshToken);
 
-      // Sessions of roles that require a second factor must have been opened
-      // with it; older refresh tokens force a new sign-in.
-      if (MFA_REQUIRED_ROLES.includes(payload.role) && payload.mfa !== true) {
+      // Re-read the account so suspensions and role changes made by an
+      // administrator take effect at the next refresh.
+      const user = await this.userRepository.findById(payload.userId);
+      if (!user?.isActive) {
+        throw new UnauthorizedException('Invalid or expired refresh token');
+      }
+
+      // A promotion must not turn a single-factor session into an admin session.
+      if (
+        payload.mfa !== true &&
+        (MFA_REQUIRED_ROLES.includes(user.role) || MFA_REQUIRED_ROLES.includes(payload.role))
+      ) {
         throw new UnauthorizedException('Two-factor authentication required');
       }
 
       // Generate new access token
       const accessToken = this.jwtService.signAccessToken({
-        userId: payload.userId,
-        email: payload.email,
-        role: payload.role,
-        ...(payload.mfa ? { mfa: true } : {}),
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        ...(payload.mfa === true ? { mfa: true } : {}),
       });
 
       return {

@@ -7,9 +7,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 // Application Layer - Command Handlers
 import { ChangePasswordHandler } from '../application/commands/change-password.handler';
+import { ChangeUserRoleHandler } from '../application/commands/change-user-role.handler';
 import { ConfirmMfaEnrollmentHandler } from '../application/commands/confirm-mfa-enrollment.handler';
 import { DeactivateUserHandler } from '../application/commands/deactivate-user.handler';
 import { RegenerateRecoveryCodesHandler } from '../application/commands/regenerate-recovery-codes.handler';
+import { SetUserActiveStatusHandler } from '../application/commands/set-user-active-status.handler';
 import { StartMfaEnrollmentHandler } from '../application/commands/start-mfa-enrollment.handler';
 import { UpdateProfileHandler } from '../application/commands/update-profile.handler';
 import { VerifyMfaHandler } from '../application/commands/verify-mfa.handler';
@@ -19,15 +21,19 @@ import { PasswordResetRequestedEventHandler } from '../application/event-handler
 import { UserRegisteredEventHandler } from '../application/event-handlers/user-registered.handler';
 // Application Layer - Mappers
 import { UserMapper } from '../application/mappers/user.mapper';
+import { ADMIN_ACCOUNT_UNIT_OF_WORK } from '../application/ports/admin-account-unit-of-work.port';
 import { MFA_CRYPTO } from '../application/ports/mfa-crypto.port';
 import { MFA_REPOSITORY } from '../application/ports/mfa.repository.port';
 import { USER_REPOSITORY } from '../application/ports/user.repository.port';
 import { GetMfaStatusHandler } from '../application/queries/get-mfa-status.handler';
 import { GetUserByEmailHandler } from '../application/queries/get-user-by-email.handler';
 import { GetUserByIdHandler } from '../application/queries/get-user-by-id.handler';
+import { GetUserStatsHandler } from '../application/queries/get-user-stats.handler';
 import { GetUsersByRoleHandler } from '../application/queries/get-users-by-role.handler';
+import { SearchUsersHandler } from '../application/queries/search-users.handler';
 import { MfaCodeVerifier } from '../application/services/mfa-code-verifier.service';
 
+import { AdminUsersController } from './controllers/admin-users.controller';
 import { AuthController } from './controllers/auth.controller';
 import { MfaController } from './controllers/mfa.controller';
 import { UsersController } from './controllers/users.controller';
@@ -39,6 +45,7 @@ import { UserMfaEntity } from './persistence/entities/user-mfa.orm-entity';
 import { UserEntity } from './persistence/entities/user.orm-entity';
 import { VerificationTokenEntity } from './persistence/entities/verification-token.orm-entity';
 import { UserPersistenceMapper } from './persistence/mappers/user-persistence.mapper';
+import { AdminAccountUnitOfWorkRepository } from './persistence/repositories/admin-account-unit-of-work.repository';
 import { MfaTypeOrmRepository } from './persistence/repositories/mfa.typeorm-repository';
 import { UserTypeOrmRepository } from './persistence/repositories/user.typeorm-repository';
 import { VerificationTokenRepository } from './persistence/repositories/verification-token.repository';
@@ -58,6 +65,8 @@ const CommandHandlers = [
   ChangePasswordHandler,
   UpdateProfileHandler,
   DeactivateUserHandler,
+  ChangeUserRoleHandler,
+  SetUserActiveStatusHandler,
   StartMfaEnrollmentHandler,
   ConfirmMfaEnrollmentHandler,
   VerifyMfaHandler,
@@ -71,6 +80,8 @@ const QueryHandlers = [
   GetUserByIdHandler,
   GetUserByEmailHandler,
   GetUsersByRoleHandler,
+  SearchUsersHandler,
+  GetUserStatsHandler,
   GetMfaStatusHandler,
 ];
 
@@ -148,6 +159,7 @@ const repositoryProvider: Provider = {
   controllers: [
     AuthController,
     UsersController,
+    AdminUsersController,
     MfaController,
   ],
   providers: [
@@ -157,6 +169,7 @@ const repositoryProvider: Provider = {
 
     // Repository
     repositoryProvider,
+    { provide: ADMIN_ACCOUNT_UNIT_OF_WORK, useClass: AdminAccountUnitOfWorkRepository },
     { provide: MFA_REPOSITORY, useClass: MfaTypeOrmRepository },
     { provide: MFA_CRYPTO, useClass: MfaCryptoService },
     MfaCodeVerifier,

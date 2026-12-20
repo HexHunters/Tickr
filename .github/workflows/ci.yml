@@ -219,7 +219,8 @@ jobs:
   # Job 5: E2E Tests
   test-e2e:
     name: 🎭 E2E Tests
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 does not support.
+    runs-on: ubuntu-24.04
     needs: [test-unit, test-integration]
     
     steps:
@@ -264,7 +265,7 @@ jobs:
         working-directory: ./frontend
         run: |
           npm ci
-          npx playwright install --with-deps
+          npx playwright install --with-deps chromium
 
       - name: 🎭 Run E2E tests
         working-directory: ./frontend

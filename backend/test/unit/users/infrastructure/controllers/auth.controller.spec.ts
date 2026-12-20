@@ -407,6 +407,7 @@ describe('AuthController', () => {
 
     it('should return new access token for valid refresh token', async () => {
       mockJwtService.verifyRefreshToken.mockResolvedValue(refreshPayload);
+      mockUserRepository.findById.mockResolvedValue(mockUser);
 
       const result = await controller.refreshToken({ refreshToken: 'valid-refresh-token' });
 
@@ -422,16 +423,58 @@ describe('AuthController', () => {
       });
     });
 
+    it('should sign the current role when an administrator changed it', async () => {
+      mockJwtService.verifyRefreshToken.mockResolvedValue(refreshPayload);
+      mockUserRepository.findById.mockResolvedValue({ ...mockUser, role: UserRole.ORGANIZER });
+
+      await controller.refreshToken({ refreshToken: 'valid-refresh-token' });
+
+      expect(mockJwtService.signAccessToken).toHaveBeenCalledWith({
+        userId: mockUUID,
+        email: mockUser.email,
+        role: UserRole.ORGANIZER,
+      });
+    });
+
+    it('should reject refresh for a suspended account', async () => {
+      mockJwtService.verifyRefreshToken.mockResolvedValue(refreshPayload);
+      mockUserRepository.findById.mockResolvedValue({ ...mockUser, isActive: false });
+
+      await expect(controller.refreshToken({ refreshToken: 'valid-refresh-token' }))
+        .rejects.toThrow(UnauthorizedException);
+      expect(mockJwtService.signAccessToken).not.toHaveBeenCalled();
+    });
+
+    it('should require a second factor when promoted to administrator after login', async () => {
+      mockJwtService.verifyRefreshToken.mockResolvedValue(refreshPayload);
+      mockUserRepository.findById.mockResolvedValue({ ...mockUser, role: UserRole.ADMIN });
+
+      await expect(controller.refreshToken({ refreshToken: 'participant-session' }))
+        .rejects.toThrow(UnauthorizedException);
+      expect(mockJwtService.signAccessToken).not.toHaveBeenCalled();
+    });
+
     it('should refuse an administrator refresh token issued without a second factor', async () => {
       mockJwtService.verifyRefreshToken.mockResolvedValue({ ...refreshPayload, role: UserRole.ADMIN });
+      mockUserRepository.findById.mockResolvedValue({ ...mockUser, role: UserRole.ADMIN });
 
       await expect(controller.refreshToken({ refreshToken: 'old-admin-session' }))
         .rejects.toThrow(UnauthorizedException);
       expect(mockJwtService.signAccessToken).not.toHaveBeenCalled();
     });
 
+    it('should reject refresh for a deleted account', async () => {
+      mockJwtService.verifyRefreshToken.mockResolvedValue(refreshPayload);
+      mockUserRepository.findById.mockResolvedValue(null);
+
+      await expect(controller.refreshToken({ refreshToken: 'valid-refresh-token' }))
+        .rejects.toThrow(UnauthorizedException);
+      expect(mockJwtService.signAccessToken).not.toHaveBeenCalled();
+    });
+
     it('should carry the second-factor claim into the new access token', async () => {
       mockJwtService.verifyRefreshToken.mockResolvedValue({ ...refreshPayload, role: UserRole.ADMIN, mfa: true });
+      mockUserRepository.findById.mockResolvedValue({ ...mockUser, role: UserRole.ADMIN });
 
       await controller.refreshToken({ refreshToken: 'admin-session' });
 
