@@ -420,6 +420,7 @@ export const createMockUserValidationService = () => ({
     (userId: string, organizerId: string) => userId === organizerId,
   ),
   hasRole: jest.fn().mockResolvedValue(true),
+  isActiveAdmin: jest.fn().mockResolvedValue(true),
   isAdmin: jest.fn().mockResolvedValue(false),
 });
 
@@ -482,5 +483,7 @@ export const generateTestToken = (
     email: payload.email,
     role: payload.role,
     type: 'access',
+    // Sessions in these suites are already fully signed in (second factor included).
+    mfa: true,
   });
 };
