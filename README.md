@@ -98,14 +98,11 @@ Tickr/
 - **Forms :** React Hook Form + Zod
 - **Testing :** Vitest + Testing Library + Playwright
 
-### Infrastructure (AWS)
-- **Compute :** ECS Fargate
-- **Database :** RDS PostgreSQL
-- **Cache :** ElastiCache Redis
-- **Storage :** S3 (images)
-- **CDN :** CloudFront (V2)
-- **Monitoring :** CloudWatch + X-Ray
-- **IaC :** Terraform
+### Infrastructure cible (Tunisie, non déployée par ce dépôt)
+- **Frontend :** Next.js via SST v3 / OpenNext sur AWS (CloudFront, S3, Lambda)
+- **Backend :** NestJS et Redis sur K3s, deux VPS OVHcloud
+- **Base :** PostgreSQL managé OVHcloud
+- **Plan et critères de lancement :** [AWS + OVHcloud](docs/04-infrastructure/01-aws-architecture.md)
 
 ### Paiements
 - **Tunisie :** Clictopay / Edinar
@@ -430,7 +427,7 @@ La documentation complète est disponible dans le dossier [`docs/`](docs/README.
 | **01-Fonctionnel** | [📁](docs/01-fonctionnel/) | Vision produit, user stories, règles métier |
 | **02-Technique** | [📁](docs/02-technique/) | Stack, API, database, modèle économique |
 | **03-Architecture** | [📁](docs/03-architecture/) | Hexagonal, modules, event-driven, microservices |
-| **04-Infrastructure** | [📁](docs/04-infrastructure/) | AWS, Terraform, CI/CD, monitoring |
+| **04-Infrastructure** | [📁](docs/04-infrastructure/) | SST, OVHcloud, K3s, CI/CD, monitoring |
 | **05-Git Workflow** | [📁](docs/05-git-workflow/) | Branching strategy, CI/CD, architecture tests |
 
 **📖 Index complet :** [Documentation README](docs/README.md)
@@ -472,6 +469,14 @@ npm run test
 ---
 
 ## 🚀 Déploiement
+
+Commencer par le [guide de mise en ligne de tickr.tn](docs/04-infrastructure/03-cicd-pipeline.md)
+et consulter le [plan de lancement Tunisie](docs/04-infrastructure/01-aws-architecture.md).
+Les workflows CD manuels ciblent encore ECS et ne livrent pas cette architecture.
+Les routes de session et de proxy restent dans Next.js, pas sur une redirection globale vers NestJS.
+
+<details>
+<summary>Archive : ancien scénario ECS/RDS, exemples et indicateurs non vérifiés</summary>
 
 ### Environnements
 
@@ -681,6 +686,8 @@ GitHub Actions Dashboard:
 
 **📖 Plus de détails :** [CI/CD Pipeline](docs/04-infrastructure/03-cicd-pipeline.md)
 
+</details>
+
 ---
 
 ## 💰 Modèle Économique
@@ -720,7 +727,7 @@ dans un ledger de règlement.
 - [ ] Génération QR codes
 - [ ] Emails transactionnels
 - [ ] Dashboard organisateur
-- [ ] Déploiement AWS (ECS)
+- [ ] Déploiement hybride AWS + OVHcloud et validation de la reprise
 
 **Date cible :** T1 2026
 

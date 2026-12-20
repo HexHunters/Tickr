@@ -1,5 +1,7 @@
 # 📊 Monitoring & Observability - Tickr
 
+> Pour le lancement, appliquer les [contrôles AWS + OVHcloud](01-aws-architecture.md#recette-et-surveillance). Les exemples AWS ci-dessous ne couvrent pas K3s et ne constituent pas une configuration déployée.
+
 **Version:** 1.0  
 **Temps lecture:** 10 minutes
 

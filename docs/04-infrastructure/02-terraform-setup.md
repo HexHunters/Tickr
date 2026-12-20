@@ -1,5 +1,7 @@
 # 🏗️ Terraform Setup - Tickr Infrastructure as Code
 
+> **Archive AWS uniquement.** Ces modules ne sont pas fournis par le dépôt. Ne pas les appliquer pour le [lancement SST + OVHcloud](01-aws-architecture.md).
+
 **Version:** 1.0  
 **Temps lecture:** 10 minutes
 
