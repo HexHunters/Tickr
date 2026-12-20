@@ -1,5 +1,8 @@
 # Tickr Infrastructure
 
+**Launch target, not yet provisioned here:** [SST v3 on AWS + two OVHcloud VPS running K3s and managed PostgreSQL](../docs/04-infrastructure/01-aws-architecture.md).
+The proxy and monitoring examples below are not the production deployment. The ECS workflows and `make deploy-staging` do not provision this target.
+
 This directory contains infrastructure configuration files for deployment and monitoring.
 
 ## Directory Structure
@@ -11,7 +14,6 @@ infrastructure/
 ├── monitoring/         # Monitoring and observability
 │   ├── prometheus.yml  # Prometheus configuration
 │   └── grafana/        # Grafana dashboards and datasources
-└── terraform/          # Infrastructure as Code (future)
 ```
 
 ## Nginx Configuration
@@ -44,17 +46,10 @@ The nginx configuration serves as:
 make dev
 ```
 
-### Production (Local)
-```bash
-# Start with production configuration
-make build-prod
-make deploy-staging
-```
-
 ## Future Enhancements
 
-- [ ] Terraform configurations for AWS
-- [ ] Kubernetes manifests
+- [ ] SST v3 frontend and CloudFront routing
+- [ ] Reproducible K3s hosts, ingress, NestJS, migration Job and persistent Redis
 - [ ] Additional monitoring dashboards
 - [ ] Alert manager configuration
 - [ ] Logging aggregation (ELK/Loki)

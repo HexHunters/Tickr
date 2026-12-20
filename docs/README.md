@@ -69,10 +69,10 @@ docs/
 │   └── 17-analytics-module-architecture.md # Analytics module (✅ 100%)
 │
 ├── 04-infrastructure/                  # INFRASTRUCTURE & DÉPLOIEMENT
-│   ├── 01-aws-architecture.md          # ECS, RDS, S3, EventBridge
-│   ├── 02-terraform-setup.md           # IaC configuration
-│   ├── 03-cicd-pipeline.md             # GitHub Actions
-│   ├── 04-monitoring.md                # CloudWatch, X-Ray, alerting
+│   ├── 01-aws-architecture.md          # Lancement Tunisie : SST + OVHcloud/K3s
+│   ├── 02-terraform-setup.md           # Ancienne cible AWS
+│   ├── 03-cicd-pipeline.md             # Guide pas à pas : tickr.tn, staging, CI/CD et lancement
+│   ├── 04-monitoring.md                # Surveillance et alertes
 │   └── 05-local-development.md         # Local development setup guide
 │
 ├── 05-git-workflow/                    # GIT WORKFLOW & CI/CD
@@ -191,7 +191,7 @@ docs/
 ```
 ✅ 03-architecture/04-migration-microservices.md
 ✅ 03-architecture/03-event-driven.md
-✅ 04-infrastructure/01-aws-architecture.md (V2 section)
+✅ 04-infrastructure/01-aws-architecture.md (disponibilité et évolution)
 ```
 
 ---
